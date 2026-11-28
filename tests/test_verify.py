@@ -103,9 +103,47 @@ def test_sentence_termination():
     print("[PASS] sentence termination & incomplete fragment dropping check")
 
 
+def test_selection_ranges_cover_full_pool():
+    import json
+
+    with open(os.path.join(BASE_DIR, "index.html"), "r", encoding="utf-8") as f:
+        html = f.read()
+
+    definitions = {}
+    for name in ("CATEGORY_DEFS", "SEASON_RANGES"):
+        match = re.search(r"\bconst\s+" + name + r"\s*=\s*(\{[\s\S]*?\})\s*;", html)
+        assert match, f"{name} object literal not found"
+        # These literals use JSON values with unquoted JS property names.
+        literal = re.sub(r'([{,]\s*)([A-Za-z_]\w*)\s*:', r'\1"\2":', match.group(1))
+        literal = re.sub(r",\s*([}\]])", r"\1", literal)
+        definitions[name] = json.loads(literal)
+
+    expected = set(range(550))
+    for mode in ("kid", "teen"):
+        categories = definitions["CATEGORY_DEFS"][mode]
+        assert sum(cat["id"] == "all" for cat in categories) == 1, f"{mode}: expected one all category"
+        coverage = {"all": [], "categories": []}
+        for cat in categories:
+            target = coverage["all" if cat["id"] == "all" else "categories"]
+            for start, end in cat["ranges"]:
+                assert 0 <= start < end <= 550, f"{mode}/{cat['id']}: invalid range {[start, end]}"
+                target.extend(range(start, end))
+        for label, indices in coverage.items():
+            assert set(indices) == expected, f"{mode}/{label}: must cover exactly indices 0–549"
+            assert len(indices) == len(set(indices)), f"{mode}/{label}: overlapping ranges"
+
+        seasons = definitions["SEASON_RANGES"][mode]
+        assert set(seasons) == {"spring", "summer", "autumn", "winter"}, f"{mode}: missing seasons"
+        for season, ranges in seasons.items():
+            for start, end in ranges:
+                assert 0 <= start < end <= 550, f"{mode}/{season}: range outside pool {[start, end]}"
+
+    print("[PASS] selection ranges cover both full 550-question pools without category overlap")
+
+
 def main():
     print("Running kids-ask-pad verification tests...")
-    tests = [test_server_syntax, test_questions_pool, test_index_html, test_server_routes, test_sentence_termination]
+    tests = [test_server_syntax, test_questions_pool, test_index_html, test_server_routes, test_sentence_termination, test_selection_ranges_cover_full_pool]
     failed = 0
     for t in tests:
         try:
