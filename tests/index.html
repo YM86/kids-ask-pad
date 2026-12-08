@@ -78,10 +78,10 @@
         const qList = qMatch ? extract(qMatch[1]) : [];
         const tList = tMatch ? extract(tMatch[1]) : [];
 
-        record("こども向け質問プール件数 (400問)", qList.length === 400, "count=" + qList.length);
-        record("中学生向け質問プール件数 (400問)", tList.length === 400, "count=" + tList.length);
-        record("こども向けプール内重複なし", new Set(qList).size === 400, "unique=" + new Set(qList).size);
-        record("中学生向けプール内重複なし", new Set(tList).size === 400, "unique=" + new Set(tList).size);
+        record("こども向け質問プール件数 (550問)", qList.length === 550, "count=" + qList.length);
+        record("中学生向け質問プール件数 (550問)", tList.length === 550, "count=" + tList.length);
+        record("こども向けプール内重複なし", new Set(qList).size === 550, "unique=" + new Set(qList).size);
+        record("中学生向けプール内重複なし", new Set(tList).size === 550, "unique=" + new Set(tList).size);
 
         const cross = qList.filter((q) => tList.includes(q));
         record("両プール間の重複なし", cross.length === 0, "cross=" + cross.length);
